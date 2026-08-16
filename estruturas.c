@@ -263,7 +263,9 @@ int buscarPorCPF(const TListaPessoas *Lista, const char *cpf){
 // Função para verificar se um CPF já existe na lista, ignorando uma posição específica (útil para edição)
 
 int cpfjaExiste(const TListaPessoas *lista, const char *cpf, int ignorarPosicao) {
-    for (int i = 0; i < lista->qtd; i++) {
+    
+    for (int i = 0; i < lista->qtd; i++) { // Itera sobre cada pessoa na lista
+        
         if (i != ignorarPosicao && strcmp(lista->item[i].cpf, cpf) == 0) { // Compara o CPF da pessoa na posição i com o CPF fornecido, ignorando a posição especificada
             return 1; // CPF já existe na lista
         }
