@@ -2,74 +2,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-typedef struct
-{
-    int dia;
-    int mes;
-    int ano;
-} TData;
-
-typedef struct
-{
-    char *nome;
-    char cpf[12];
-    TData dtNasc;
-} TPessoa;
-
-// Estrutura que encapsula a lista e seu controle
-typedef struct
-{
-    TPessoa *item; // O vetor dinâmico de pessoas
-    int qtd;       // O número atual de cadastros
-} TListaPessoas;
+#include "pessoa.h"
 
 // --- PROTÓTIPOS DAS FUNÇÕES (Declarações) ---
 
-TPessoa lerPessoa();
 void limparPessoa(TPessoa p);
-void inicializarLista(TListaPessoas *lista);
-void adicionarPessoa(TListaPessoas *lista, TPessoa novaPessoa);
-void listarPessoas(const TListaPessoas *lista);
-int buscarPorCPF(const TListaPessoas *lista, const char *cpf);
-void excluirPessoa(TListaPessoas *Lista);
-void editarPessoa(TListaPessoas *lista);
-void destruirLista(TListaPessoas *lista);
-TData lerDataValida();
 void lerTexto(char *buffer, int tamanho);
-int isDate(TData *data);
 void apenasNumeros(const char *origem, char *destino);
-int isCPF(const char *cpf);
 void lerCPFValido(char *dest);
-
-int main()
-{
-    TListaPessoas lista;
-    inicializarLista(&lista);
-
-    char opcao;
-
-    do
-    {
-        printf("\nDeseja cadastrar uma nova pessoa? (s/n): ");
-        scanf(" %c", &opcao);
-        getchar(); // Limpa o buffer do teclado
-
-        if (opcao == 's' || opcao == 'S')
-        {
-            TPessoa nova = lerPessoa();
-            adicionarPessoa(&lista, nova);
-        }
-
-    } while (opcao == 's' || opcao == 'S');
-
-    // Exibe a lista
-    listarPessoas(&lista);
-
-    // Desaloca a memória no encerramento
-    destruirLista(&lista);
-
-    return 0;
-}
+int cpfjaExiste(const TListaPessoas *lista, const char *cpf, int ignorarPosicao);
 
 // mantém apenas os números
 void apenasNumeros(const char *origem, char *destino) {
@@ -145,21 +86,6 @@ void lerCPFValido(char *dest) {
     strcpy(dest, apenasDigitos);
 }
 
-// Lê a data do teclado e só retorna quando for válida
-TData lerDataValida() {
-    TData data;
-    
-    do {
-        printf("Digite a data de nascimento (dd mm aaaa): ");
-        scanf("%d %d %d", &data.dia, &data.mes, &data.ano);
-
-        if (!isDate(&data)) {
-            printf("Data invalida! Tente novamente.\n");
-        }
-    } while (!isDate(&data));
-
-    return data;
-}
 // Função utilitária para leitura segura de strings
 void lerTexto(char *buffer, int tamanho)
 {
@@ -211,8 +137,19 @@ void inicializarLista(TListaPessoas *lista)
 }
 
 // Adiciona uma nova pessoa realocando o vetor de itens
-void adicionarPessoa(TListaPessoas *lista, TPessoa novaPessoa)
+int adicionarPessoa(TListaPessoas *lista, TPessoa novaPessoa)
 {
+    //Verifica se o CPF já existe na lista antes de adicionar
+
+        if (cpfjaExiste(lista, novaPessoa.cpf, -1))
+        {
+            printf("CPF ja cadastrado! Pessoa nao adicionada.\n");
+            limparPessoa(novaPessoa);
+            return 0;
+
+            // Aqui, o -1 indica que não há posição a ser ignorada, ou seja, estamos verificando toda a lista.
+        }
+
     int novaQtd = lista->qtd + 1;
 
     TPessoa *temp = (TPessoa *)realloc(lista->item, novaQtd * sizeof(TPessoa));
@@ -220,14 +157,15 @@ void adicionarPessoa(TListaPessoas *lista, TPessoa novaPessoa)
     if (temp == NULL)
     {
         printf("Erro ao realocar memoria para a lista.\n");
-        return;
+        return 0;
     }
 
     lista->item = temp;
     lista->item[lista->qtd] = novaPessoa; // Copia a struct para a nova posição
     lista->qtd = novaQtd;                 // Atualiza o contador de cadastros
-}
 
+    return 1;
+}
 // Exibe todas as pessoas cadastradas
 // const garante que a função não altere a lista original
 void listarPessoas(const TListaPessoas *lista) {
@@ -378,7 +316,7 @@ void editarPessoa(TListaPessoas *lista){
         }
     } while(1); // Loop infinito até que um CPF válido e não duplicado seja fornecido
 
-    //leitura da nova data de nascimento
+    //leitura da nova data de nascimento-
 
     novaPessoa.dtNasc = lerDataValida(); // Lê a nova data de nascimento digitada pelo usuário
 
@@ -399,37 +337,4 @@ void destruirLista(TListaPessoas *lista)
     free(lista->item);
     lista->item = NULL;
     lista->qtd = 0;
-}
-// valida se uma data eh valida
-int isDate(TData *data)
-{
-    if (data->ano < 1900 || data->ano > 2100)
-        return 0;
-    if (data->mes < 1 || data->mes > 12)
-        return 0;
-    if (data->dia < 1 || data->dia > 31)
-        return 0;
-
-    if (data->mes == 2)
-    {
-        if ((data->ano % 4 == 0 && data->ano % 100 != 0) ||
-            (data->ano % 400 == 0))
-        {
-            if (data->dia > 29)
-                return 0;
-        }
-        else
-        {
-            if (data->dia > 28)
-                return 0;
-        }
-    }
-    
-
-    if (data->mes == 4 || data->mes == 6 || data->mes == 9 || data->mes == 11)
-    {
-        if (data->dia > 30)
-            return 0;
-    }
-    return 1;
 }

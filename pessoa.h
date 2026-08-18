@@ -16,7 +16,7 @@ typedef struct {
 
 // Operações da Lista
 void inicializarLista(TListaPessoas *lista);
-void adicionarPessoa(TListaPessoas *lista, TPessoa novaPessoa);
+int adicionarPessoa(TListaPessoas *lista, TPessoa novaPessoa);
 void listarPessoas(const TListaPessoas *lista);
 int buscarPorCPF(const TListaPessoas *lista, const char *cpf);
 int cpfjaExiste(const TListaPessoas *lista, const char *cpf, int ignorarPosicao);

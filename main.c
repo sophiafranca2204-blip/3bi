@@ -19,9 +19,13 @@ int main(void) {
         switch (opcao) {
             case 1: {
                 printf("\n--- Cadastrar Pessoa ---\n");
+                
                 TPessoa nova = lerPessoa();
-                adicionarPessoa(&lista, nova);
-                printf("Pessoa cadastrada com sucesso!\n");
+                
+                if(adicionarPessoa(&lista, nova)){
+                    printf("Pessoa cadastrada com sucesso!\n");
+                }
+
                 break;
             }
             case 2:
