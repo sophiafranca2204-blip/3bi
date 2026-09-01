@@ -9,6 +9,7 @@ static int lerOpcao(void);
 int main(void) {
     TListaPessoas lista;
     inicializarLista(&lista);
+    carregarArquivo(&lista); //Para recuperar os dados salvos anteriormente
 
     int opcao;
 
@@ -19,13 +20,12 @@ int main(void) {
         switch (opcao) {
             case 1: {
                 printf("\n--- Cadastrar Pessoa ---\n");
-                
                 TPessoa nova = lerPessoa();
                 
-                if(adicionarPessoa(&lista, nova)){
-                    printf("Pessoa cadastrada com sucesso!\n");
+                if( adicionarPessoa(&lista, nova)){
+                    salvarArquivo(&lista);
+                    printf("Pessoa cadastrada com sucesso.\n");
                 }
-
                 break;
             }
             case 2:
@@ -34,13 +34,16 @@ int main(void) {
 
             case 3:
                 excluirPessoa(&lista);
+                salvarArquivo(&lista);
                 break;
 
             case 4:
                 editarPessoa(&lista);
+                salvarArquivo(&lista);
                 break;
 
             case 0:
+                salvarArquivo(&lista);
                 printf("\nEncerrando o programa...\n");
                 break;
 
@@ -50,6 +53,8 @@ int main(void) {
         }
 
     } while (opcao != 0);
+
+    salvarArquivo(&lista);
 
     // Garante que a memória seja liberada ao fechar o programa
     destruirLista(&lista);

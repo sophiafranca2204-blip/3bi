@@ -11,11 +11,12 @@ void lerTexto(char *buffer, int tamanho);
 void apenasNumeros(const char *origem, char *destino);
 void lerCPFValido(char *dest);
 int cpfjaExiste(const TListaPessoas *lista, const char *cpf, int ignorarPosicao);
+int adicionarHobbie(TPessoa *pessoa);
 
 // mantém apenas os números
 void apenasNumeros(const char *origem, char *destino) {
     int j = 0;
-    for (int i = 0; origem[i] != '\0'; i++) {
+    for (int i = 0; origem[i] != '\0'; i++) { 
         if (isdigit(origem[i])) {
             destino[j++] = origem[i];
         }
@@ -101,6 +102,9 @@ TPessoa lerPessoa()
     TPessoa p;
     char buffer[100];
 
+    p.hobbies = NULL;
+    p.qtdHobbies = 0;
+
     printf("Digite o nome: ");
     lerTexto(buffer, sizeof(buffer));
 
@@ -115,6 +119,19 @@ TPessoa lerPessoa()
     // Leitura validada da data de nascimento
     p.dtNasc = lerDataValida();
 
+    while (1)
+    {
+        int resultado = adicionarHobbie(&p); // Adiciona hobbies à pessoa
+        if (resultado == 0)
+        {
+            break; // Usuário digitou "fim", encerra a leitura de hobbies
+        }
+        else if (resultado == -1)
+        {
+            printf("Erro ao adicionar hobbie. Tente novamente.\n");
+        }
+    }
+
     return p;
 }
 
@@ -125,6 +142,16 @@ void limparPessoa(TPessoa p)
     {
         free(p.nome);
     }
+
+    for (int i = 0; i < p.qtdHobbies; i++)
+    {
+        free(p.hobbies[i]); // Libera cada string de hobbie
+    }
+
+    free(p.hobbies); // Libera o vetor de ponteiros de hobbies
+
+    p.hobbies = NULL; // Evita dangling pointer
+    p.qtdHobbies = 0; // Reseta a quantidade de hobbies
 }
 
 // --- GERENCIAMENTO DA LISTA ---
@@ -183,6 +210,20 @@ void listarPessoas(const TListaPessoas *lista) {
 
         // 3. Imprime a data de nascimento e PULA A LINHA (\n)
         printf("%02d/%02d/%d\n", p.dtNasc.dia, p.dtNasc.mes, p.dtNasc.ano);
+
+        // 4. Imprime os hobbies, se houver
+        printf("   Hobbies: ");
+        if (p.qtdHobbies == 0) {
+            printf("Nenhum\n");
+        } else {
+            for (int j = 0; j < p.qtdHobbies; j++) {
+                printf("%s", p.hobbies[j]);
+                if (j < p.qtdHobbies - 1) {
+                    printf(", ");
+                }
+            }
+            printf("\n");
+        }
     }
 }
 
@@ -287,6 +328,8 @@ void editarPessoa(TListaPessoas *lista){
     printf("\n--- Editando Pessoa ---\n");
 
     TPessoa novaPessoa; // Cria uma nova estrutura TPessoa para armazenar os dados atualizados
+    novaPessoa.hobbies = NULL; // Inicializa o ponteiro de hobbies como NULL
+    novaPessoa.qtdHobbies = 0; // Inicializa a quantidade de hobbies como 0
 
     char buffer[100]; // Buffer temporário para armazenar o nome digitado pelo usuário
 
@@ -323,7 +366,187 @@ void editarPessoa(TListaPessoas *lista){
     limparPessoa(lista->item[posicao]); // Libera a memória do nome antigo da pessoa a ser editada
     lista->item[posicao] = novaPessoa; // Atualiza a pessoa na lista com os novos dados
 
+    do{
+        int resultado = adicionarHobbie(&lista->item[posicao]); // Adiciona hobbies à pessoa editada
+
+        if(resultado == 0){ // Se o usuário digitar "fim", encerra a adição de hobbies
+            break;
+        }
+        else if(resultado == -1){ // Se houver erro na alocação de memória, exibe uma mensagem de erro
+            printf("Erro ao adicionar hobbie. Tente novamente.\n");
+        }
+    } while(1); // Loop infinito até que o usuário decida encerrar a adição de hobbies
+
     printf("Pessoa editada com sucesso!\n");
+}
+
+int adicionarHobbie(TPessoa *pessoa){
+    char buffer[100];
+
+    printf("Digite o hobbie(ou fim para terminar): ");
+    lerTexto(buffer, sizeof(buffer));
+
+    if(strcmp(buffer, "fim") == 0){
+        return 0; // Retorna 0 para indicar que o usuário deseja terminar a entrada de hobbies
+    }
+
+    char **temp = realloc(pessoa -> hobbies, (pessoa -> qtdHobbies + 1) * sizeof(char*));
+
+    if(temp == NULL){
+        printf("Erro ao alocar memoria para hobbies.\n");
+        return -1; // Retorna -1 para indicar erro na alocação de memória
+    }
+
+    pessoa -> hobbies = temp; // Atualiza o ponteiro de hobbies da pessoa com o novo ponteiro realocado
+    
+    pessoa -> hobbies[pessoa -> qtdHobbies] = malloc((strlen(buffer) + 1) * sizeof(char));
+
+    if(pessoa -> hobbies[pessoa -> qtdHobbies] == NULL){
+        printf("Erro ao alocar memoria para o hobbie.\n");
+        return -1; // Retorna -1 para indicar erro na alocação de memória
+    }
+
+    strcpy(pessoa -> hobbies[pessoa -> qtdHobbies], buffer); // Copia o hobbie digitado para a nova posição alocada
+    pessoa -> qtdHobbies++; // Incrementa a quantidade de hobbies da pessoa
+    return 1; // Retorna 1 para indicar sucesso na adição do hobbie
+
+}
+
+// função para salvar arquivo em texto
+
+void salvarArquivo(const TListaPessoas *lista){
+    
+    FILE *arquivo = fopen("pessoas.txt", "w");
+
+    if(arquivo == NULL){
+
+        printf("Erro ao abrir o arquivo.\n");
+        return;
+    }
+
+    for(int i = 0; i < lista -> qtd; i++){
+
+        TPessoa p = lista -> item[i];
+
+        fprintf(arquivo, "%s\n", p.nome);
+        fprintf(arquivo, "%s\n", p.cpf);
+        fprintf(arquivo, "%02d/%02d/%04d\n", p.dtNasc.dia, p.dtNasc.mes, p.dtNasc.ano);
+        
+        fprintf(arquivo, "%d\n", p.qtdHobbies);
+
+        for(int j = 0; j < p.qtdHobbies; j++){
+
+            fprintf(arquivo, "%s\n", p.hobbies[j]);
+        }
+    }
+
+    fclose(arquivo);
+
+    printf("Arquivo salvo com sucesso!\n");
+}
+
+//função para carregar arquivo em texto
+
+void carregarArquivo(TListaPessoas *lista)
+{
+    FILE *arquivo = fopen("pessoas.txt", "r");
+
+    if (arquivo == NULL)
+    {
+        return;
+    }
+
+    while (!feof(arquivo))
+    {
+        TPessoa p;
+        char buffer[100];
+
+        p.nome = NULL;
+        p.hobbies = NULL;
+        p.qtdHobbies = 0;
+
+        if (fgets(buffer, sizeof(buffer), arquivo) == NULL)
+            break;
+
+        buffer[strcspn(buffer, "\n")] = '\0';
+
+        p.nome = malloc((strlen(buffer) + 1) * sizeof(char));
+
+        if (p.nome == NULL)
+        {
+            fclose(arquivo);
+            return;
+        }
+
+        strcpy(p.nome, buffer);
+
+        if (fgets(p.cpf, sizeof(p.cpf), arquivo) == NULL)
+        {
+            limparPessoa(p);
+            break;
+        }
+
+        p.cpf[strcspn(p.cpf, "\n")] = '\0';
+
+        if (fgets(buffer, sizeof(buffer), arquivo) == NULL)
+        {
+            limparPessoa(p);
+            break;
+        }
+
+        sscanf(buffer, "%d/%d/%d",
+               &p.dtNasc.dia,
+               &p.dtNasc.mes,
+               &p.dtNasc.ano);
+
+        if (fgets(buffer, sizeof(buffer), arquivo) == NULL)
+        {
+            limparPessoa(p);
+            break;
+        }
+
+        int qtdHobbies;
+        sscanf(buffer, "%d", &qtdHobbies);
+
+        for (int j = 0; j < qtdHobbies; j++)
+        {
+            if (fgets(buffer, sizeof(buffer), arquivo) == NULL)
+                break;
+
+            buffer[strcspn(buffer, "\n")] = '\0';
+
+            char **temp = realloc(
+                p.hobbies,
+                (p.qtdHobbies + 1) * sizeof(char *)
+            );
+
+            if (temp == NULL)
+            {
+                limparPessoa(p);
+                fclose(arquivo);
+                return;
+            }
+
+            p.hobbies = temp;
+
+            p.hobbies[p.qtdHobbies] =
+                malloc((strlen(buffer) + 1) * sizeof(char));
+
+            if (p.hobbies[p.qtdHobbies] == NULL)
+            {
+                limparPessoa(p);
+                fclose(arquivo);
+                return;
+            }
+
+            strcpy(p.hobbies[p.qtdHobbies], buffer);
+            p.qtdHobbies++;
+        }
+
+        adicionarPessoa(lista, p);
+    }
+
+    fclose(arquivo);
 }
 
 

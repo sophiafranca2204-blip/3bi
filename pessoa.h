@@ -7,6 +7,9 @@ typedef struct {
     char *nome;
     char cpf[12];
     TData dtNasc;
+
+    char **hobbies;
+    int qtdHobbies;
 } TPessoa;
 
 typedef struct {
@@ -23,6 +26,10 @@ int cpfjaExiste(const TListaPessoas *lista, const char *cpf, int ignorarPosicao)
 void excluirPessoa(TListaPessoas *Lista);
 void editarPessoa(TListaPessoas *lista);
 void destruirLista(TListaPessoas *lista);
+
+//Arquivos        
+void salvarArquivo(const TListaPessoas *lista);
+void carregarArquivo (TListaPessoas *lista);
 
 // Funções de Leitura
 TPessoa lerPessoa(void);
