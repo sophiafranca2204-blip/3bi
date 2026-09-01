@@ -453,32 +453,40 @@ void carregarArquivo(TListaPessoas *lista)
 
     if (arquivo == NULL)
     {
+        // Se o arquivo ainda não existir, não há nada para carregar
         return;
     }
 
-    while (!feof(arquivo))
+    char buffer[100];
+
+    // Lê o nome de cada pessoa.
+    // O loop termina quando não houver mais linhas no arquivo.
+    while (fgets(buffer, sizeof(buffer), arquivo) != NULL)
     {
         TPessoa p;
-        char buffer[100];
 
+        // Inicializa a pessoa
         p.nome = NULL;
         p.hobbies = NULL;
         p.qtdHobbies = 0;
 
-        if (fgets(buffer, sizeof(buffer), arquivo) == NULL)
-            break;
-
+        // Remove o '\n' do final do nome
         buffer[strcspn(buffer, "\n")] = '\0';
 
+        // Aloca memória para o nome
         p.nome = malloc((strlen(buffer) + 1) * sizeof(char));
 
         if (p.nome == NULL)
         {
+            printf("Erro ao alocar memoria para o nome.\n");
             fclose(arquivo);
             return;
         }
 
+        // Copia o nome para a memória alocada
         strcpy(p.nome, buffer);
+
+        //LER CPF
 
         if (fgets(p.cpf, sizeof(p.cpf), arquivo) == NULL)
         {
@@ -487,6 +495,9 @@ void carregarArquivo(TListaPessoas *lista)
         }
 
         p.cpf[strcspn(p.cpf, "\n")] = '\0';
+
+
+        // LER DT DE NASCIMENTO
 
         if (fgets(buffer, sizeof(buffer), arquivo) == NULL)
         {
@@ -499,6 +510,9 @@ void carregarArquivo(TListaPessoas *lista)
                &p.dtNasc.mes,
                &p.dtNasc.ano);
 
+
+        // LER QTD DE HOBBIES
+
         if (fgets(buffer, sizeof(buffer), arquivo) == NULL)
         {
             limparPessoa(p);
@@ -506,15 +520,28 @@ void carregarArquivo(TListaPessoas *lista)
         }
 
         int qtdHobbies;
-        sscanf(buffer, "%d", &qtdHobbies);
+
+        if (sscanf(buffer, "%d", &qtdHobbies) != 1)
+        {
+            limparPessoa(p);
+            break;
+        }
+
+
+        //LER HOBBIES
 
         for (int j = 0; j < qtdHobbies; j++)
         {
             if (fgets(buffer, sizeof(buffer), arquivo) == NULL)
-                break;
+            {
+                limparPessoa(p);
+                fclose(arquivo);
+                return;
+            }
 
             buffer[strcspn(buffer, "\n")] = '\0';
 
+            // Aumenta o vetor de hobbies
             char **temp = realloc(
                 p.hobbies,
                 (p.qtdHobbies + 1) * sizeof(char *)
@@ -522,6 +549,7 @@ void carregarArquivo(TListaPessoas *lista)
 
             if (temp == NULL)
             {
+                printf("Erro ao alocar memoria para hobbies.\n");
                 limparPessoa(p);
                 fclose(arquivo);
                 return;
@@ -529,17 +557,21 @@ void carregarArquivo(TListaPessoas *lista)
 
             p.hobbies = temp;
 
+            // Aloca memória para o novo hobby
             p.hobbies[p.qtdHobbies] =
                 malloc((strlen(buffer) + 1) * sizeof(char));
 
             if (p.hobbies[p.qtdHobbies] == NULL)
             {
+                printf("Erro ao alocar memoria para o hobbie.\n");
                 limparPessoa(p);
                 fclose(arquivo);
                 return;
             }
 
+            // Copia o hobby
             strcpy(p.hobbies[p.qtdHobbies], buffer);
+
             p.qtdHobbies++;
         }
 

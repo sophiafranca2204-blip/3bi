@@ -43,7 +43,6 @@ int main(void) {
                 break;
 
             case 0:
-                salvarArquivo(&lista);
                 printf("\nEncerrando o programa...\n");
                 break;
 
