@@ -53,7 +53,7 @@ int main(void) {
 
     } while (opcao != 0);
 
-    //salvarArquivo(&lista);
+    salvarArquivo(&lista);
 
     // Garante que a memória seja liberada ao fechar o programa
     destruirLista(&lista);
