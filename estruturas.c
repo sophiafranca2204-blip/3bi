@@ -449,6 +449,7 @@ void salvarArquivo(const TListaPessoas *lista){
 
 void carregarArquivo(TListaPessoas *lista)
 {
+
     FILE *arquivo = fopen("pessoas.txt", "r");
 
     if (arquivo == NULL)
@@ -486,16 +487,16 @@ void carregarArquivo(TListaPessoas *lista)
         // Copia o nome para a memória alocada
         strcpy(p.nome, buffer);
 
-        //LER CPF
+        // LER CPF
 
-        if (fgets(p.cpf, sizeof(p.cpf), arquivo) == NULL)
+        if (fgets(buffer, sizeof(buffer), arquivo) == NULL)
         {
             limparPessoa(p);
             break;
         }
 
-        p.cpf[strcspn(p.cpf, "\n")] = '\0';
-
+        buffer[strcspn(buffer, "\n")] = '\0';
+        strcpy(p.cpf, buffer);
 
         // LER DT DE NASCIMENTO
 
@@ -505,11 +506,7 @@ void carregarArquivo(TListaPessoas *lista)
             break;
         }
 
-        sscanf(buffer, "%d/%d/%d",
-               &p.dtNasc.dia,
-               &p.dtNasc.mes,
-               &p.dtNasc.ano);
-
+        sscanf(buffer, "%d/%d/%d", &p.dtNasc.dia, &p.dtNasc.mes, &p.dtNasc.ano);
 
         // LER QTD DE HOBBIES
 
@@ -542,10 +539,7 @@ void carregarArquivo(TListaPessoas *lista)
             buffer[strcspn(buffer, "\n")] = '\0';
 
             // Aumenta o vetor de hobbies
-            char **temp = realloc(
-                p.hobbies,
-                (p.qtdHobbies + 1) * sizeof(char *)
-            );
+            char **temp = realloc(p.hobbies,(p.qtdHobbies + 1) * sizeof(char *));
 
             if (temp == NULL)
             {
@@ -558,8 +552,7 @@ void carregarArquivo(TListaPessoas *lista)
             p.hobbies = temp;
 
             // Aloca memória para o novo hobby
-            p.hobbies[p.qtdHobbies] =
-                malloc((strlen(buffer) + 1) * sizeof(char));
+            p.hobbies[p.qtdHobbies] = malloc((strlen(buffer) + 1) * sizeof(char));
 
             if (p.hobbies[p.qtdHobbies] == NULL)
             {
